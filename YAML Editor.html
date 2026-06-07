@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YAML Editor & Validator</title>
+<style>
+:root{
+  --fm:'Cascadia Code','JetBrains Mono','Fira Mono','Consolas',monospace;
+  --fu:'Segoe UI',system-ui,sans-serif;
+  --r:6px;--rl:10px;--tr:0.15s ease;
+  --lh:22px;--fs:13.5px;--pt:12px;--pl:16px;
+}
+[data-theme="dark"]{
+  --bg:#0d0f14;--bg2:#131720;--bg3:#1a2030;--bg4:#1f2637;
+  --br:#252d42;--brh:#3d4f70;
+  --tx:#cdd6f4;--txm:#6c7a9c;--txd:#3a4560;
+  --ac:#89b4fa;--ac2:#74c7ec;
+  --er:#f38ba8;--erb:rgba(243,139,168,0.10);
+  --ok:#a6e3a1;--okb:rgba(166,227,161,0.08);
+  --ln:#2e3a52;--sel:rgba(137,180,250,.25);--sh:0 8px 32px rgba(0,0,0,.5);
+  --eb:#0b0e14;--sc:#252d42;--sch:#3d4f70;
+  --sk:#89b4fa;--ss:#a6e3a1;--sn:#fab387;--sbool:#cba6f7;
+  --snull:#f38ba8;--scmt:#455060;--sanch:#f9e2af;--stag:#74c7ec;
+  --sdash:#74c7ec;--scol:#555f7a;--serr:rgba(243,139,168,0.15);
+}
+[data-theme="light"]{
+  --bg:#f2f4f8;--bg2:#ffffff;--bg3:#eef0f6;--bg4:#e2e6f0;
+  --br:#d0d6ea;--brh:#a0aac8;
+  --tx:#222840;--txm:#7a87a8;--txd:#b0bcd0;
+  --ac:#2563eb;--ac2:#0891b2;
+  --er:#be123c;--erb:rgba(190,18,60,0.07);
+  --ok:#15803d;--okb:rgba(21,128,61,0.07);
+  --ln:#bcc8e0;--sel:rgba(37,99,235,.18);--sh:0 4px 20px rgba(0,0,0,.1);
+  --eb:#fcfcff;--sc:#d0d6ea;--sch:#a0aac8;
+  --sk:#1d4ed8;--ss:#166534;--sn:#9a3412;--sbool:#6d28d9;
+  --snull:#be123c;--scmt:#7a8fa8;--sanch:#92400e;--stag:#0e7490;
+  --sdash:#0e7490;--scol:#8896b0;--serr:rgba(190,18,60,0.10);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--fu);background:var(--bg);color:var(--tx);font-size:14px;overflow:hidden}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--sc);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--sch)}
+::selection{background:var(--sel)}
+
+/* ── HEADER ── */
+header{height:50px;background:var(--bg2);border-bottom:1px solid var(--br);display:flex;align-items:center;padding:0 14px;gap:8px;flex-shrink:0;z-index:10}
+.logo{display:flex;align-items:center;gap:8px;margin-right:4px;flex-shrink:0}
+.logo-i{width:28px;height:28px;border-radius:var(--r);background:linear-gradient(135deg,var(--ac),var(--ac2));display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:11px;font-weight:700;color:#fff;letter-spacing:-1px;flex-shrink:0}
+.logo-t{font-size:14px;font-weight:600;white-space:nowrap;color:var(--tx)}
+.logo-t b{color:var(--ac)}
+.hdiv{width:1px;height:22px;background:var(--br);flex-shrink:0}
+.toolbar{display:flex;align-items:center;gap:1px;flex:1;overflow-x:auto;min-width:0}
+.toolbar::-webkit-scrollbar{display:none}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:none;border-radius:var(--r);background:transparent;color:var(--txm);font-family:var(--fu);font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background var(--tr),color var(--tr);flex-shrink:0}
+.btn:hover{background:var(--bg3);color:var(--tx)}
+.btn:active{background:var(--bg4)}
+.btn.ok{background:var(--okb);color:var(--ok);border:1px solid rgba(166,227,161,.22)}
+.btn.ok:hover{background:rgba(166,227,161,.15)}
+.btn.da{background:var(--erb);color:var(--er);border:1px solid rgba(243,139,168,.2)}
+.btn.da:hover{background:rgba(243,139,168,.18)}
+.btn.ac{background:rgba(137,180,250,.10);color:var(--ac);border:1px solid rgba(137,180,250,.2)}
+.btn.ac:hover{background:rgba(137,180,250,.2)}
+.hdr-r{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0}
+.thbtn{width:34px;height:34px;border:1px solid var(--br);border-radius:var(--r);background:var(--bg3);color:var(--txm);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--tr)}
+.thbtn:hover{border-color:var(--brh);color:var(--tx);background:var(--bg4)}
+
+/* ── SEARCH BAR ── */
+#sbar{height:40px;background:var(--bg2);border-bottom:1px solid var(--br);display:none;align-items:center;padding:0 12px;gap:8px;flex-shrink:0}
+#sbar.open{display:flex}
+.sw{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--br);border-radius:var(--r);padding:4px 10px;flex:1;max-width:360px}
+.sw svg{color:var(--txd);flex-shrink:0}
+#sinp{border:none;background:transparent;color:var(--tx);font-family:var(--fm);font-size:13px;outline:none;width:100%}
+#sinp::placeholder{color:var(--txd)}
+.casebtn{padding:3px 8px;border:1px solid var(--br);border-radius:4px;background:transparent;color:var(--txm);font-size:12px;cursor:pointer;transition:all var(--tr);flex-shrink:0}
+.casebtn:hover{background:var(--bg3);color:var(--tx)}
+.casebtn.on{background:rgba(137,180,250,.15);color:var(--ac);border-color:rgba(137,180,250,.35)}
+#scnt{font-size:12px;color:var(--txm);font-family:var(--fm);min-width:64px;flex-shrink:0}
+.scls{width:26px;height:26px;border:none;background:transparent;color:var(--txm);cursor:pointer;border-radius:var(--r);display:flex;align-items:center;justify-content:center;transition:all var(--tr);flex-shrink:0}
+.scls:hover{background:var(--bg3);color:var(--tx)}
+
+/* ── MAIN LAYOUT ── */
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ── EDITOR PANE ── */
+.epane{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.ewrap{flex:1;display:flex;overflow:hidden;background:var(--eb);min-height:0}
+
+/* Line numbers column — FIX: use overflow:hidden + inner translate for scroll sync */
+.lnum{
+  width:52px;flex-shrink:0;
+  background:var(--eb);border-right:1px solid var(--br);
+  overflow:hidden;user-select:none;
+  position:relative;
+}
+.lnum-inner{
+  position:absolute;top:0;left:0;right:0;
+  padding:var(--pt) 0;
+  font-family:var(--fm);font-size:var(--fs);line-height:var(--lh);
+  color:var(--txd);text-align:right;
+  padding-right:10px;
+  will-change:transform;
+}
+.lnrow{display:block}
+.lnrow.e{color:var(--er)}
+
+/* Editor container holds both the highlight layer and textarea */
+.econ{flex:1;position:relative;overflow:hidden}
+
+/*
+  HIGHLIGHT LAYER — sits behind the textarea, pointer-events:none
+  Must match textarea font/size/line-height/padding EXACTLY
+  FIX: overflow:hidden (not auto) to hide its own scrollbar — editor scrollbar handles navigation
+*/
+#hlayer{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  font-family:var(--fm);font-size:var(--fs);line-height:var(--lh);
+  padding:var(--pt) var(--pl);
+  white-space:pre;overflow:hidden;
+  pointer-events:none;
+  z-index:1;
+  tab-size:2;-moz-tab-size:2;
+  word-break:normal;letter-spacing:normal;
+  border:none;background:transparent;margin:0;
+}
+
+/*
+  TEXTAREA — on top of highlight layer
+*/
+#editor{
+  position:absolute;top:0;left:0;right:0;bottom:0;
+  width:100%;height:100%;
+  background:transparent;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+  caret-color:var(--ac);
+  border:none;outline:none;resize:none;
+  font-family:var(--fm);font-size:var(--fs);line-height:var(--lh);
+  padding:var(--pt) var(--pl);
+  white-space:pre;overflow:auto;
+  tab-size:2;-moz-tab-size:2;
+  word-break:normal;letter-spacing:normal;
+  z-index:2;
+}
+/* Make selection visible over transparent text */
+#editor::selection{
+  background:var(--sel);
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+}
+
+/* Error line highlight — absolutely positioned overlay, z-index:0 behind hlayer(z:1).
+   Completely outside text flow so it never shifts any lines. */
+#errHighlight{
+  position:absolute;left:0;right:0;
+  background:var(--serr);
+  pointer-events:none;
+  z-index:0;
+  display:none;
+}
+
+/* Syntax token colours */
+.t-key   {color:var(--sk)}
+.t-str   {color:var(--ss)}
+.t-num   {color:var(--sn)}
+.t-bool  {color:var(--sbool)}
+.t-null  {color:var(--snull)}
+.t-cmt   {color:var(--scmt);font-style:italic}
+.t-anch  {color:var(--sanch)}
+.t-tag   {color:var(--stag)}
+.t-dash  {color:var(--sdash);font-weight:600}
+.t-colon {color:var(--scol)}
+.t-err   {color:var(--er);text-decoration:underline wavy currentColor}
+
+/* ── RESIZE HANDLE ── */
+.rh{width:4px;flex-shrink:0;background:var(--br);cursor:col-resize;position:relative;transition:background var(--tr)}
+.rh:hover,.rh.drag{background:var(--ac)}
+.rh::after{content:'';position:absolute;inset:0 -4px}
+
+/* ── RIGHT PANEL ── */
+.panel{width:340px;min-width:240px;max-width:520px;display:flex;flex-direction:column;background:var(--bg2);border-left:1px solid var(--br);overflow:hidden;flex-shrink:0}
+.ptabs{display:flex;border-bottom:1px solid var(--br);background:var(--bg);flex-shrink:0}
+.ptab{flex:1;padding:9px 6px;border:none;background:transparent;color:var(--txm);font-family:var(--fu);font-size:12px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all var(--tr)}
+.ptab:hover{color:var(--tx)}
+.ptab.on{color:var(--ac);border-bottom-color:var(--ac)}
+.pbody{flex:1;overflow-y:auto;padding:16px}
+
+/* Validation */
+.vstat{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--rl);margin-bottom:12px;font-size:13px;font-weight:500;border:1px solid var(--br)}
+.vstat.idle{background:var(--bg3);color:var(--txm)}
+.vstat.valid{background:var(--okb);color:var(--ok);border-color:rgba(166,227,161,.25)}
+.vstat.invalid{background:var(--erb);color:var(--er);border-color:rgba(243,139,168,.28)}
+.vico{font-size:15px;flex-shrink:0;margin-top:1px}
+.vbody{flex:1;min-width:0}
+.vtitle{font-weight:600}
+.vmsg{font-size:11.5px;font-family:var(--fm);white-space:pre-wrap;word-break:break-word;margin-top:6px;opacity:.9;line-height:1.6}
+.rtrow{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+.rtlbl{font-size:12.5px;color:var(--txm)}
+.tog{position:relative;width:36px;height:20px;cursor:pointer;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.togt{position:absolute;inset:0;background:var(--bg4);border:1px solid var(--br);border-radius:10px;transition:all var(--tr)}
+.togt::before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--txm);border-radius:50%;transition:all var(--tr)}
+.tog input:checked+.togt{background:rgba(137,180,250,.18);border-color:var(--ac)}
+.tog input:checked+.togt::before{transform:translateX(16px);background:var(--ac)}
+
+/* Stats */
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.scard{background:var(--bg3);border:1px solid var(--br);border-radius:var(--r);padding:12px 14px}
+.scval{font-family:var(--fm);font-size:22px;font-weight:600;color:var(--ac);line-height:1.1}
+.sclbl{font-size:11px;font-weight:500;color:var(--txm);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.modif{font-size:12px;color:var(--txd);font-family:var(--fm)}
+
+/* Format */
+.fsec{margin-bottom:14px}
+.flbl{font-size:11px;font-weight:600;color:var(--txd);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.irow{display:flex;align-items:center;gap:8px}
+.iinp{width:58px;padding:5px 9px;background:var(--bg3);border:1px solid var(--br);border-radius:var(--r);color:var(--tx);font-family:var(--fm);font-size:13px;outline:none;transition:border-color var(--tr)}
+.iinp:focus{border-color:var(--ac)}
+.fblist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.fbtn{width:100%;padding:8px 12px;background:var(--bg3);border:1px solid var(--br);border-radius:var(--r);color:var(--tx);font-family:var(--fu);font-size:13px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;transition:all var(--tr)}
+.fbtn:hover{background:var(--bg4);border-color:var(--brh)}
+.fbtn svg{color:var(--ac);flex-shrink:0}
+
+/* ── STATUS BAR ── */
+.statusbar{height:25px;background:var(--bg);border-top:1px solid var(--br);display:flex;align-items:center;padding:0 14px;gap:14px;flex-shrink:0;font-family:var(--fm);font-size:11.5px;color:var(--txd)}
+.sbi{display:flex;align-items:center;gap:4px}
+.sbi.vok{color:var(--ok)}.sbi.vbad{color:var(--er)}
+.sbsep{color:var(--br)}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:38px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--bg3);border:1px solid var(--br);color:var(--tx);padding:7px 18px;border-radius:var(--r);font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;white-space:nowrap;z-index:999;box-shadow:var(--sh)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  .panel{width:100%;max-width:none;min-width:0;border-left:none;border-top:1px solid var(--br)}
+  .main{flex-direction:column}.rh{display:none}.epane{min-height:35vh}
+  .blbl{display:none}header{padding:0 8px;gap:4px}
+}
+@media(max-width:480px){.logo-t{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-i">YM</div>
+    <div class="logo-t">YAML <b>Editor</b></div>
+  </div>
+  <div class="hdiv"></div>
+  <div class="toolbar">
+    <button class="btn" onclick="newFile()" title="New (Ctrl+N)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M9 1H3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V5L9 1zm0 1.5 3.5 3.5H9V2.5zM3 14V2h5v4h4v8H3z"/></svg>
+      <span class="blbl">New</span></button>
+    <button class="btn" onclick="openFile()" title="Open (Ctrl+O)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M13 3H7L5 1H1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-2zm0 9H1V4h4l2 2h6v6z"/></svg>
+      <span class="blbl">Open</span></button>
+    <button class="btn" onclick="saveFile()" title="Save (Ctrl+S)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4.5L10.5 1H2zm5 12H5v-2h2v2zm0-4H5V7h2v2zm4 4h-2v-2h2v2zm0-4h-2V7h2v2zm1-5V4h-3V2h1.5L13 4z"/></svg>
+      <span class="blbl">Save</span></button>
+    <button class="btn" onclick="downloadFile()" title="Download YAML">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 12 3 7h3V2h4v5h3zm-6 2h12v1H2z"/></svg>
+      <span class="blbl">Download</span></button>
+    <div class="hdiv"></div>
+    <button class="btn" onclick="copyYAML()" title="Copy All (Ctrl+Shift+C)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm0 1v10h7V3H4zM2 5H1v9a1 1 0 0 0 1 1h8v-1H2z"/></svg>
+      <span class="blbl">Copy</span></button>
+    <button class="btn da" onclick="clearEditor()" title="Clear Editor">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 4h12l-1 10H3L2 4zm4-2h4v2H6V2zM7 7v5h1V7zm2 0v5h1V7zm-4 0v5h1V7z"/></svg>
+      <span class="blbl">Clear</span></button>
+    <div class="hdiv"></div>
+    <button class="btn ok" onclick="runValidate()" title="Validate (Ctrl+Enter)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M12.736 3.97a.733.733 0 0 1 1.047 0c.286.289.29.756.01 1.05L7.88 12.01a.733.733 0 0 1-1.065.02L3.217 8.384a.757.757 0 0 1 0-1.06.733.733 0 0 1 1.047 0l3.052 3.093 5.4-6.425z"/></svg>
+      <span class="blbl">Validate</span></button>
+    <button class="btn ac" onclick="toggleSearch()" title="Find (Ctrl+F)">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414zm-5.742 1.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+      <span class="blbl">Find</span></button>
+  </div>
+  <div class="hdr-r">
+    <button class="thbtn" onclick="toggleTheme()" title="Toggle theme">
+      <svg id="ico-sun" width="15" height="15" viewBox="0 0 16 16" fill="currentColor" style="display:none"><path d="M8 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6m0 1a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707zM4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708z"/></svg>
+      <svg id="ico-moon" width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- SEARCH BAR -->
+<div id="sbar">
+  <div class="sw">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414zm-5.742 1.656a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg>
+    <input id="sinp" type="text" placeholder="Find in editor…" oninput="doSearch()" onkeydown="searchKey(event)" autocomplete="off" spellcheck="false">
+  </div>
+  <button class="casebtn" id="casebtn" onclick="toggleCase()" title="Case sensitive">Aa</button>
+  <span id="scnt"></span>
+  <button class="btn" onclick="prevMatch()" title="Previous (Shift+Enter)">&#8593;</button>
+  <button class="btn" onclick="nextMatch()" title="Next (Enter)">&#8595;</button>
+  <button class="scls" onclick="closeSearch()">
+    <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="epane">
+    <div class="ewrap">
+      <!-- Line numbers -->
+      <div class="lnum" id="lnEl">
+        <div class="lnum-inner" id="lnIn"></div>
+      </div>
+      <!-- Editor container -->
+      <div class="econ">
+        <!-- Error line highlight overlay — positioned absolutely, never affects text flow -->
+        <div id="errHighlight"></div>
+        <!-- Syntax highlight layer (behind textarea) -->
+        <pre id="hlayer" aria-hidden="true"></pre>
+        <!-- The actual editable textarea (on top, transparent text) -->
+        <textarea id="editor"
+          spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off"
+          placeholder="# Start writing YAML here…&#10;apiVersion: apps/v1&#10;kind: Deployment&#10;metadata:&#10;  name: my-app&#10;  namespace: default"
+          oninput="onInput()"
+          onscroll="syncScroll()"
+          onkeydown="onKey(event)"
+          onclick="updateCursor()"
+          onkeyup="updateCursor()"
+          oncut="setTimeout(onInput,0)"
+          onpaste="setTimeout(onInput,0)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resize handle -->
+  <div class="rh" id="rzHandle"></div>
+
+  <!-- Right panel -->
+  <div class="panel" id="panel">
+    <div class="ptabs">
+      <button class="ptab on" onclick="switchTab('v',this)">Validation</button>
+      <button class="ptab" onclick="switchTab('s',this)">Stats</button>
+      <button class="ptab" onclick="switchTab('f',this)">Format</button>
+    </div>
+
+    <!-- VALIDATION TAB -->
+    <div class="pbody" id="tab-v">
+      <div class="vstat idle" id="vStat">
+        <span class="vico">&#9675;</span>
+        <div class="vbody">
+          <div class="vtitle" id="vTitle">Ready to validate</div>
+          <div class="vmsg" id="vMsg" style="display:none"></div>
+        </div>
+      </div>
+      <div class="rtrow">
+        <span class="rtlbl">Real-time validation</span>
+        <label class="tog"><input type="checkbox" id="rtToggle" checked onchange="rtChange()"><div class="togt"></div></label>
+      </div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div class="pbody" id="tab-s" style="display:none">
+      <div class="sgrid">
+        <div class="scard"><div class="scval" id="stL">0</div><div class="sclbl">Lines</div></div>
+        <div class="scard"><div class="scval" id="stC">0</div><div class="sclbl">Characters</div></div>
+        <div class="scard"><div class="scval" id="stW">0</div><div class="sclbl">Words</div></div>
+        <div class="scard"><div class="scval" id="stB">0</div><div class="sclbl">Bytes</div></div>
+      </div>
+      <div class="modif" id="modifT">&#8212;</div>
+    </div>
+
+    <!-- FORMAT TAB -->
+    <div class="pbody" id="tab-f" style="display:none">
+      <div class="fsec">
+        <div class="flbl">Indent Size</div>
+        <div class="irow">
+          <input type="number" class="iinp" id="indSz" value="2" min="1" max="8">
+          <span style="font-size:12px;color:var(--txm)">spaces</span>
+        </div>
+      </div>
+      <div class="fsec">
+        <div class="flbl">Operations</div>
+        <div class="fblist">
+          <button class="fbtn" onclick="doFormat()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5m0 5A.5.5 0 0 1 2 6h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5m0 5A.5.5 0 0 1 2 11h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5"/></svg>
+            Format &amp; Normalize Indentation</button>
+          <button class="fbtn" onclick="trimTrailing()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M5 3.5h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1m-2 3h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1 0-1m2 3h6a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1"/></svg>
+            Remove Trailing Whitespace</button>
+          <button class="fbtn" onclick="normLF()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h12a.5.5 0 0 1 0 1H2.5a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h12a.5.5 0 0 1 0 1H2.5A1.5 1.5 0 0 1 1 11.5z"/></svg>
+            Normalize Line Endings (LF)</button>
+          <button class="fbtn" onclick="collapseBlank()">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4"/></svg>
+            Collapse Extra Blank Lines</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sbi" id="sbValid"><span id="sbDot">&#9679;</span>&nbsp;<span id="sbTxt">&#8212;</span></div>
+  <div class="sbsep">|</div>
+  <div class="sbi">Ln&nbsp;<span id="sbLn">1</span>,&nbsp;Col&nbsp;<span id="sbCol">1</span></div>
+  <div class="sbsep">|</div>
+  <div class="sbi"><span id="sbLns">0</span>&nbsp;lines</div>
+  <div class="sbsep">|</div>
+  <div class="sbi"><span id="sbChs">0</span>&nbsp;chars</div>
+  <div class="sbsep">|</div>
+  <div class="sbi">YAML</div>
+</div>
+
+</div><!-- .app -->
+
+<div id="toast"></div>
+<input type="file" id="fileInp" accept=".yaml,.yml,.txt" style="display:none" onchange="handleOpen(event)">
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════
+//  YAML VALIDATOR  — comprehensive structural validation
+// ═══════════════════════════════════════════════════════
+const YV = (() => {
+  function parse(text) {
+    if (!text || !text.trim()) return { ok: true };
+    try { validate(text); return { ok: true }; }
+    catch(e) {
+      if (e && typeof e === 'object' && 'msg' in e)
+        return { ok: false, msg: e.msg, line: e.line || null };
+      return { ok: false, msg: String(e), line: null };
+    }
+  }
+
+  // ── helpers ─────────────────────────────────────────
+
+  // Walk string outside quotes/comments, call cb(ch, i) → throw to stop
+  function walkOutside(str, cb) {
+    let inS = false, inD = false;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "'" && !inD) {
+        if (inS && str[i+1] === "'") { i++; continue; } // '' escape inside single-quoted
+        inS = !inS; continue;
+      }
+      if (ch === '"' && !inS) {
+        if (inD && str[i-1] === '\\') continue;         // \" escape inside double-quoted
+        inD = !inD; continue;
+      }
+      if (inS || inD) continue;
+      if (ch === '#') break;                             // comment start
+      cb(ch, i);
+    }
+  }
+
+  // Find the first valid "key:" colon (followed by space/tab/EOL) outside quotes
+  function findValidColon(str) {
+    let pos = -1;
+    try {
+      walkOutside(str, (ch, i) => {
+        if (ch === ':') {
+          const nx = str[i + 1];
+          if (nx === undefined || nx === ' ' || nx === '\t') { pos = i; throw 'found'; }
+        }
+      });
+    } catch(e) { if (e !== 'found') throw e; }
+    return pos;
+  }
+
+  // Find the first colon of ANY kind (including :x) outside quotes — for detecting "kind:d value"
+  function findAnyColon(str) {
+    let pos = -1;
+    try {
+      walkOutside(str, (ch, i) => {
+        if (ch === ':') { pos = i; throw 'found'; }
+      });
+    } catch(e) { if (e !== 'found') throw e; }
+    return pos;
+  }
+
+  // Check quote balance on a single logical line
+  function checkQuotes(str, lnum) {
+    let inS = false, inD = false;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '#' && !inS && !inD) break;
+      if (ch === "'" && !inD) {
+        if (inS && str[i+1] === "'") { i++; continue; }
+        inS = !inS; continue;
+      }
+      if (ch === '"' && !inS) {
+        if (inD && str[i-1] === '\\') continue;
+        inD = !inD; continue;
+      }
+    }
+    if (inD) throw { msg: `Unclosed double quote`, line: lnum };
+    if (inS) throw { msg: `Unclosed single quote`, line: lnum };
+  }
+
+  // ── value checker: validates the value portion after "key: <value>" ──
+  function checkValue(val, lnum) {
+    const v = val.trim();
+    if (!v || v[0] === '#') return;       // empty value or comment — fine
+    if (v[0] === '|' || v[0] === '>') return; // block scalar — fine
+    if (v[0] === '&' || v[0] === '*' || v[0] === '!') return; // anchor/alias/tag — fine
+    if (v[0] === '[' || v[0] === '{') return; // flow sequence/mapping — validated by bracket check
+    if (v[0] === '"' || v[0] === "'") {   // quoted scalar — quote balance already checked
+      checkQuotes(v, lnum); return;
+    }
+
+    // Detect comma immediately after colon with no space: "key:, value" or "key:,value"
+    // This is the value portion — if it starts with a comma that's invalid
+    if (v[0] === ',') {
+      throw { msg: `Unexpected comma at start of value — check syntax near ": ${v}"`, line: lnum };
+    }
+
+    // Bare values must not contain certain chars in a way that indicates malformed YAML
+    // e.g. "value, extra" is actually valid bare text in YAML, so we don't flag commas mid-value
+    // But we do flag things like bare colons not followed by space that look like key confusion
+    // Actually for plain scalars most things are allowed — don't over-flag
+  }
+
+  // ── main line checker ────────────────────────────────
+  function checkLine(stripped, lnum, flowDepth) {
+    // Skip specials
+    if (!stripped || stripped[0] === '#') return;
+    if (stripped[0] === '&' || stripped[0] === '*' || stripped[0] === '!') return;
+    if (stripped === '---' || stripped === '...') return;
+
+    // ── Inside flow context: bracket/quote balance is the main concern ──
+    if (flowDepth > 0) {
+      checkQuotes(stripped, lnum);
+      return;
+    }
+
+    // ── Block context ────────────────────────────────────────────────────
+
+    // Strip leading list marker "- " to get the actual content
+    let content = stripped;
+    const listMatch = /^(-\s+)(.*)$/.exec(stripped);
+    if (listMatch) {
+      content = listMatch[2].trimStart();
+      if (!content) return; // bare list item with no value
+    }
+
+    if (!content || content[0] === '#') return;
+    if (content[0] === '&' || content[0] === '*' || content[0] === '!') return;
+
+    // ── Check for malformed colon usage ─────────────────────────────────
+
+    // Find the first VALID colon (followed by space/tab/EOL) outside quotes
+    const validColonPos = findValidColon(content);
+    // Find ANY colon outside quotes (catches "kind:d value" where colon is followed by a letter)
+    const anyColonPos   = findAnyColon(content);
+
+    if (anyColonPos !== -1 && validColonPos === -1) {
+      // There's a colon but it's NOT followed by space/tab/EOL
+      // e.g. "kind:d Deployment" — invalid
+      const colChar = content[anyColonPos + 1];
+      if (colChar !== undefined) {
+        // Make sure this isn't a URL like http://... or a value like nginx:latest
+        // Rule: if the colon appears before the first space (i.e. it's part of what looks like a key)
+        const firstSpace = content.indexOf(' ');
+        const keyPart = firstSpace === -1 ? content : content.slice(0, firstSpace);
+        if (keyPart.includes(':') && !/^https?:\/\//.test(content) && !/^\S+:\/\//.test(content)) {
+          const guessedKey = content.slice(0, anyColonPos);
+          throw {
+            msg: `Invalid colon usage — colon in a key must be followed by a space or end-of-line\n  Found: "${content.trim()}"\n\nDid you mean:\n  ${guessedKey}: ${content.slice(anyColonPos + 1).trim()}`,
+            line: lnum
+          };
+        }
+      }
+    }
+
+    // ── If we have a valid colon, validate the key part and the value part ──
+    if (validColonPos !== -1) {
+      const rawKey  = content.slice(0, validColonPos).trim();
+      const rawVal  = content.slice(validColonPos + 1); // everything after the colon
+
+      // Quoted keys are always fine
+      if ((rawKey.startsWith('"') && rawKey.endsWith('"')) ||
+          (rawKey.startsWith("'") && rawKey.endsWith("'"))) {
+        checkValue(rawVal, lnum); return;
+      }
+
+      // Check for bad chars in unquoted key
+      const badKeyChar = rawKey.match(/[;=!@#\^<>]/);
+      if (badKeyChar) {
+        const ch = badKeyChar[0];
+        const hint = (ch === ';' || ch === '=')
+          ? `\n\nDid you mean:\n  ${rawKey.replace(/[;=]/g, ':')}: <value>` : '';
+        throw { msg: `Invalid character '${ch}' in key: "${rawKey}"${hint}`, line: lnum };
+      }
+      if (/^[@%]/.test(rawKey))
+        throw { msg: `Key cannot start with reserved character '${rawKey[0]}'`, line: lnum };
+
+      // Validate the value part
+      checkValue(rawVal, lnum);
+      return;
+    }
+
+    // ── No colon at all — check for wrong separators used instead of colon ──
+    // e.g. "kind;= Deployment"  "key= value"  "key; value"  "key;value"
+    let badSepChar = null, badSepIdx = -1;
+    try {
+      walkOutside(content, (ch, i) => {
+        if (ch === ';' || ch === '=') {
+          const before = content.slice(0, i).trim();
+          // Only flag if the before-part looks like a plain key (no spaces, not empty)
+          if (before && !/\s/.test(before)) {
+            badSepChar = ch; badSepIdx = i; throw 'found';
+          }
+        }
+      });
+    } catch(e) { if (e !== 'found') throw e; }
+
+    if (badSepChar) {
+      const before = content.slice(0, badSepIdx).trim();
+      throw {
+        msg: `Invalid separator '${badSepChar}' — YAML keys must use a colon followed by a space\n  Found: "${content.trim()}"\n\nDid you mean:\n  ${before}: <value>`,
+        line: lnum
+      };
+    }
+
+    // Check quote balance on anything that made it here
+    checkQuotes(content, lnum);
+  }
+
+  // ── main validate loop ───────────────────────────────
+  function validate(text) {
+    const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+    if (lines[0] && lines[0].charCodeAt(0) === 0xFEFF) lines[0] = lines[0].slice(1);
+
+    let flowDepth = 0, inBlockScalar = false, bsIndent = -1;
+
+    for (let i = 0; i < lines.length; i++) {
+      const lnum  = i + 1;
+      const line  = lines[i];
+      const stripped = line.trimStart();
+      const indent   = line.length - stripped.length;
+
+      // Tab indentation (only non-empty lines)
+      if (stripped) {
+        if (line.slice(0, indent).includes('\t'))
+          throw { msg: 'Tabs are not allowed as indentation — use spaces', line: lnum };
+      }
+
+      // Block scalar continuation
+      if (inBlockScalar) {
+        if (!stripped)            continue;  // blank line inside scalar
+        if (indent > bsIndent)    continue;  // still indented — scalar content
+        if (stripped[0] === '#')  continue;  // comment inside scalar
+        inBlockScalar = false;               // dedented — scalar ended, fall through
+      }
+
+      if (!stripped || stripped[0] === '#') continue;
+      if (stripped === '---' || stripped === '...') { flowDepth = 0; continue; }
+
+      // Track flow bracket depth
+      // FIX: snapshot flowDepth BEFORE updating it so checkLine receives the depth
+      // that was active when this line was encountered — not the post-update value.
+      // Without this, a line that opens '{' or '[' gets checked as-if already inside
+      // a flow context, causing the validator to skip it and mis-report the error line.
+      const flowDepthBefore = flowDepth;
+      walkOutside(stripped, (ch) => {
+        if (ch === '[' || ch === '{') flowDepth++;
+        if (ch === ']' || ch === '}') flowDepth = Math.max(0, flowDepth - 1);
+      });
+
+      // Quote balance on every non-scalar line
+      if (flowDepthBefore === 0) checkQuotes(stripped, lnum);
+
+      // Full line check — use pre-walk depth so the line is validated in its correct context
+      checkLine(stripped, lnum, flowDepthBefore);
+
+      // Detect block scalar start
+      // Matches: "key: |", "key: >2-", standalone "|+", etc.
+      if (/:\s*[|>][-+]?(\d+)?[-+]?\s*(#.*)?$/.test(stripped) ||
+          /^[|>][-+]?(\d+)?[-+]?\s*(#.*)?$/.test(stripped)) {
+        inBlockScalar = true;
+        bsIndent = indent;
+      }
+    }
+
+    if (flowDepth > 0)
+      throw { msg: 'Unbalanced brackets — missing closing ] or }', line: null };
+  }
+
+  return { parse };
+})();
+
+// ═══════════════════════════════════════════════════════
+//  SYNTAX HIGHLIGHTER
+// ═══════════════════════════════════════════════════════
+function hlYAML(text) {
+  // Error line highlight is handled by a separate positioned overlay div (#errHighlight)
+  // so we never inject any extra spans into the text flow here.
+  const lines = text.split('\n');
+  let out = '';
+  for (let i = 0; i < lines.length; i++) {
+    out += hlLine(lines[i]) + '\n';
+  }
+  return out.slice(0, -1); // remove trailing newline
+}
+
+function esc(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function sp(cls, s) { return `<span class="${cls}">${esc(s)}</span>`; }
+
+function hlLine(line) {
+  if (!line) return '';
+  const trim = line.trimStart();
+  const indStr = line.slice(0, line.length - trim.length);
+  if (!trim) return esc(line);
+  if (trim[0] === '#') return esc(indStr) + sp('t-cmt', trim);
+  if (trim === '---' || trim === '...') return esc(indStr) + sp('t-tag', trim);
+  if (trim[0] === '%') return esc(indStr) + sp('t-tag', trim);
+  if (/^-(\s|$)/.test(trim)) {
+    return esc(indStr) + sp('t-dash', '-') + hlVal(trim.slice(1));
+  }
+  return esc(indStr) + hlKV(trim);
+}
+
+function hlKV(str) {
+  const cp = colonPos(str);
+  if (cp === -1) return hlScalar(str);
+  const rawKey = str.slice(0, cp);
+  const rest = str.slice(cp + 1);
+  let kh;
+  if (rawKey.startsWith('&') || rawKey.startsWith('*')) kh = sp('t-anch', rawKey);
+  else if (rawKey.startsWith('!')) kh = sp('t-tag', rawKey);
+  else kh = sp('t-key', rawKey);
+  const ch = sp('t-colon', ':');
+  if (!rest) return kh + ch;
+  const m = rest.match(/^(\s*)([\s\S]*)$/);
+  return kh + ch + esc(m[1]) + hlScalar(m[2]);
+}
+
+function hlVal(rest) {
+  if (!rest || !rest.trim()) return esc(rest);
+  const m = rest.match(/^(\s*)([\s\S]*)$/);
+  const val = m[2];
+  if (!val) return esc(m[1]);
+  const cp = colonPos(val);
+  if (cp !== -1) return esc(m[1]) + hlKV(val);
+  return esc(m[1]) + hlScalar(val);
+}
+
+function hlScalar(str) {
+  if (!str) return '';
+  // Separate inline comment
+  const ci = cmtPos(str);
+  const main = ci !== -1 ? str.slice(0, ci) : str;
+  const cmt  = ci !== -1 ? str.slice(ci) : '';
+  const tm = main.trim();
+  let vh;
+  if      (/^[|>][-+]?\s*$/.test(tm))                           vh = sp('t-tag', tm);
+  else if (tm.startsWith('&') || tm.startsWith('*'))              vh = sp('t-anch', tm);
+  else if (tm.startsWith('!'))                                    vh = sp('t-tag', tm);
+  else if (tm.startsWith('"') || tm.startsWith("'"))              vh = sp('t-str', tm);
+  else if (/^(true|false|yes|no|on|off)$/i.test(tm))             vh = sp('t-bool', tm);
+  else if (/^(null|~)$/i.test(tm) || tm === '')                  vh = tm ? sp('t-null', tm) : '';
+  else if (/^[-+]?(0x[\da-fA-F]+|0o[0-7]+|0b[01]+|\d+(\.\d*)?([eE][-+]?\d+)?|\.inf|\.nan)$/i.test(tm)) vh = sp('t-num', tm);
+  else if (/^\d{4}-\d{2}-\d{2}/.test(tm))                       vh = sp('t-num', tm);
+  else                                                            vh = esc(tm);
+  const ls = main.slice(0, main.length - main.trimStart().length);
+  const ts = main.length > main.trimEnd().length ? main.slice(main.trimEnd().length) : '';
+  return esc(ls) + vh + esc(ts) + (cmt ? sp('t-cmt', ' ' + cmt.trim()) : '');
+}
+
+function colonPos(str) {
+  let inS = false, inD = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'" && !inD) { inS = !inS; continue; }
+    if (ch === '"' && !inS) { if (inD && str[i-1] === '\\') continue; inD = !inD; continue; }
+    if (inS || inD) continue;
+    if (ch === '#') break;
+    if (ch === ':') {
+      const nx = str[i + 1];
+      if (nx === undefined || nx === ' ' || nx === '\t') return i;
+    }
+  }
+  return -1;
+}
+
+function cmtPos(str) {
+  let inS = false, inD = false;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === "'" && !inD) { inS = !inS; continue; }
+    if (ch === '"' && !inS) { if (inD && str[i-1] === '\\') continue; inD = !inD; continue; }
+    if (inS || inD) continue;
+    if (ch === '#') return i;
+  }
+  return -1;
+}
+
+// ═══════════════════════════════════════════════════════
+//  APP STATE
+// ═══════════════════════════════════════════════════════
+let rtOn = true, rtTimer = null, errLine = null;
+let srchMatches = [], srchIdx = -1, caseSens = false;
+let lastMod = null, activeTab = 'v';
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+function init() {
+  const th = localStorage.getItem('yaml-theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', th);
+  applyThIcon(th);
+
+  const saved = localStorage.getItem('yaml-content') || '';
+  const ed = document.getElementById('editor');
+  ed.value = saved;
+
+  refreshAll();
+  if (saved.trim()) runSilent();
+  requestAnimationFrame(() => ed.focus());
+}
+
+// ═══════════════════════════════════════════════════════
+//  THEME
+// ═══════════════════════════════════════════════════════
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const nxt = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', nxt);
+  localStorage.setItem('yaml-theme', nxt);
+  applyThIcon(nxt);
+  renderHL();
+}
+function applyThIcon(t) {
+  document.getElementById('ico-sun').style.display  = t === 'dark' ? 'none'  : 'block';
+  document.getElementById('ico-moon').style.display = t === 'dark' ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  EDITOR CORE
+// ═══════════════════════════════════════════════════════
+function onInput() {
+  refreshAll();
+  lastMod = new Date();
+  localStorage.setItem('yaml-content', document.getElementById('editor').value);
+  if (rtOn) { clearTimeout(rtTimer); rtTimer = setTimeout(runSilent, 480); }
+  if (srchMatches.length) doSearch();
+}
+
+function refreshAll() {
+  renderHL();
+  updateLN();
+  updateSB();
+  if (activeTab === 's') updateStats();
+}
+
+function onKey(e) {
+  const ed = document.getElementById('editor');
+
+  // ── Ctrl / Meta shortcuts — checked FIRST so Ctrl+Enter doesn't also insert newline ──
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'Enter')               { e.preventDefault(); runValidate(); return; }
+    if (e.key === 's')                   { e.preventDefault(); saveFile(); return; }
+    if (e.key === 'o')                   { e.preventDefault(); openFile(); return; }
+    if (e.key === 'n')                   { e.preventDefault(); newFile(); return; }
+    if (e.key === 'f')                   { e.preventDefault(); toggleSearch(); return; }
+    if (e.key === 'C' && e.shiftKey)     { e.preventDefault(); copyYAML(); return; }
+    if (e.key === 'z' || e.key === 'Z')  { /* let browser handle undo/redo natively */ return; }
+  }
+
+  // ── Tab — indent / unindent ──
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = ed.selectionStart, en = ed.selectionEnd, ind = '  ';
+    if (s === en) {
+      // Single cursor — insert two spaces using execCommand so undo works
+      insertText(ed, ind);
+    } else {
+      // Block indent/unindent — rebuild the affected lines
+      const t  = ed.value;
+      const ls = t.lastIndexOf('\n', s - 1) + 1;
+      const le = t.indexOf('\n', en);
+      const be = le === -1 ? t.length : le;
+      const blk = t.slice(ls, be);
+      const nb = blk.split('\n').map(l =>
+        e.shiftKey
+          ? (l.startsWith(ind) ? l.slice(2) : l.replace(/^ /, ''))
+          : ind + l
+      ).join('\n');
+      // Select the whole block region and replace — preserves undo via execCommand
+      ed.setSelectionRange(ls, be);
+      insertText(ed, nb);
+      ed.setSelectionRange(ls, ls + nb.length);
+    }
+    onInput(); return;
+  }
+
+  // ── Enter — smart indent (plain Enter only, not Ctrl+Enter) ──
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const t  = ed.value, p = ed.selectionStart;
+    const ls = t.lastIndexOf('\n', p - 1) + 1;
+    const cur = t.slice(ls, p);
+    const base  = (cur.match(/^(\s*)/) || ['', ''])[1];
+    const tc    = cur.trimStart();
+    const extra = (tc.endsWith(':') || /^-\s+\S/.test(tc)) ? '  ' : '';
+    insertText(ed, '\n' + base + extra);
+    onInput(); return;
+  }
+
+  if (e.key === 'Escape') closeSearch();
+  updateCursor();
+}
+
+// ── insertText: uses execCommand when available so Ctrl+Z undo works natively.
+//    Falls back to direct .value mutation (works but loses undo on old browsers).
+function insertText(el, txt) {
+  el.focus();
+  // execCommand('insertText') is deprecated but still works in all major browsers
+  // and is the only way to insert text that participates in the native undo stack.
+  const ok = document.execCommand('insertText', false, txt);
+  if (!ok) {
+    // Fallback (Firefox in some configs, or future browsers)
+    const s = el.selectionStart, end = el.selectionEnd;
+    el.value = el.value.slice(0, s) + txt + el.value.slice(end);
+    el.selectionStart = el.selectionEnd = s + txt.length;
+  }
+}
+
+// syncScroll: keeps highlight layer, line numbers, and error overlay all in sync
+// with the textarea scroll position.
+function syncScroll() {
+  const ed = document.getElementById('editor');
+  const hl = document.getElementById('hlayer');
+  const lnIn = document.getElementById('lnIn');
+  hl.scrollTop  = ed.scrollTop;
+  hl.scrollLeft = ed.scrollLeft;
+  lnIn.style.transform = `translateY(${-ed.scrollTop}px)`;
+  // Reposition error line overlay whenever the editor scrolls
+  positionErrHighlight();
+}
+
+// ── Error line highlight overlay ─────────────────────────────────────────────
+// Positions #errHighlight as an absolutely-placed band over the error line.
+// Because it is a sibling of #hlayer (not injected into the text), it never
+// affects text layout — no line shifting possible.
+function positionErrHighlight() {
+  const el = document.getElementById('errHighlight');
+  if (!errLine) { el.style.display = 'none'; return; }
+  const ed  = document.getElementById('editor');
+  const lh  = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh')) || 22;
+  const pt  = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pt')) || 12;
+  // Top of the error line relative to the econ container, adjusted for scroll
+  const top = pt + (errLine - 1) * lh - ed.scrollTop;
+  el.style.display = 'block';
+  el.style.top     = top + 'px';
+  el.style.height  = lh + 'px';
+}
+
+function updateCursor() {
+  const ed = document.getElementById('editor');
+  const lines = ed.value.slice(0, ed.selectionStart).split('\n');
+  document.getElementById('sbLn').textContent  = lines.length;
+  document.getElementById('sbCol').textContent = lines[lines.length - 1].length + 1;
+}
+
+// ═══════════════════════════════════════════════════════
+//  HIGHLIGHT RENDER
+// ═══════════════════════════════════════════════════════
+function renderHL() {
+  const ed = document.getElementById('editor');
+  const hl = document.getElementById('hlayer');
+  hl.innerHTML = hlYAML(ed.value);
+  // Sync scroll after render
+  hl.scrollTop  = ed.scrollTop;
+  hl.scrollLeft = ed.scrollLeft;
+  // Sync line number position after highlight render
+  const lnIn = document.getElementById('lnIn');
+  lnIn.style.transform = `translateY(${-ed.scrollTop}px)`;
+  // Position the error-line highlight overlay (no text-flow impact)
+  positionErrHighlight();
+}
+
+// ═══════════════════════════════════════════════════════
+//  LINE NUMBERS
+// ═══════════════════════════════════════════════════════
+function updateLN() {
+  const ed = document.getElementById('editor');
+  const lines = ed.value.split('\n');
+  const inner = document.getElementById('lnIn');
+  const f = [];
+  for (let i = 0; i < lines.length; i++) {
+    const n = i + 1;
+    f.push(`<span class="lnrow${errLine && n === errLine ? ' e' : ''}">${n}</span>`);
+  }
+  inner.innerHTML = f.join('\n');
+  // Re-apply scroll offset after rebuilding line numbers
+  inner.style.transform = `translateY(${-ed.scrollTop}px)`;
+  // Keep error overlay in sync after line number rebuild
+  positionErrHighlight();
+}
+
+// ═══════════════════════════════════════════════════════
+//  VALIDATION
+// ═══════════════════════════════════════════════════════
+function runValidate() {
+  const r = YV.parse(document.getElementById('editor').value);
+  applyResult(r);
+  showToast(r.ok ? '✓ Valid YAML' : '✗ Invalid YAML');
+}
+
+function runSilent() {
+  const t = document.getElementById('editor').value;
+  if (!t.trim()) { resetVal(); return; }
+  applyResult(YV.parse(t));
+}
+
+function applyResult(r) {
+  const el = document.getElementById('vStat');
+  const vt = document.getElementById('vTitle');
+  const vm = document.getElementById('vMsg');
+  const sbV = document.getElementById('sbValid');
+  const sbT = document.getElementById('sbTxt');
+
+  errLine = r.ok ? null : (r.line || null);
+  renderHL(); updateLN();
+
+  if (r.ok) {
+    el.className = 'vstat valid';
+    vt.textContent = 'Valid YAML \u2713';
+    vm.style.display = 'none'; vm.textContent = '';
+    sbV.className = 'sbi vok'; sbT.textContent = 'Valid';
+  } else {
+    el.className = 'vstat invalid';
+    vt.textContent = 'Invalid YAML';
+    let msg = r.msg || 'Syntax error';
+    if (r.line) msg += `\n\nError on line ${r.line}`;
+    vm.style.display = 'block'; vm.textContent = msg;
+    sbV.className = 'sbi vbad'; sbT.textContent = 'Invalid';
+    if (r.line) scrollToLine(r.line);
+  }
+}
+
+function resetVal() {
+  document.getElementById('vStat').className = 'vstat idle';
+  document.getElementById('vTitle').textContent = 'Ready to validate';
+  document.getElementById('vMsg').style.display = 'none';
+  document.getElementById('sbValid').className = 'sbi';
+  document.getElementById('sbTxt').textContent = '\u2014';
+  errLine = null; renderHL(); updateLN();
+}
+
+function scrollToLine(n) {
+  const ed = document.getElementById('editor');
+  const lh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh')) || 22;
+  ed.scrollTop = Math.max(0, (n - 4)) * lh;
+  // FIX: sync line numbers and highlight layer after programmatic scroll
+  syncScroll();
+}
+
+function rtChange() { rtOn = document.getElementById('rtToggle').checked; }
+
+// ═══════════════════════════════════════════════════════
+//  FILE OPERATIONS
+// ═══════════════════════════════════════════════════════
+function newFile() {
+  const ed = document.getElementById('editor');
+  if (ed.value.trim() && !confirm('Discard current content and start a new file?')) return;
+  ed.value = ''; resetVal(); refreshAll();
+  localStorage.setItem('yaml-content', '');
+  showToast('New file created');
+}
+
+function openFile() { document.getElementById('fileInp').click(); }
+
+function handleOpen(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    document.getElementById('editor').value = ev.target.result;
+    onInput(); showToast('Opened: ' + f.name);
+    if (rtOn) runSilent();
+  };
+  r.onerror = () => showToast('Error reading file');
+  r.readAsText(f); e.target.value = '';
+}
+
+function saveFile() {
+  localStorage.setItem('yaml-content', document.getElementById('editor').value);
+  showToast('Saved to browser storage');
+}
+
+// FIX: revoke the object URL after download to prevent memory leak
+function downloadFile() {
+  const t = document.getElementById('editor').value;
+  const url = URL.createObjectURL(new Blob([t], { type: 'text/yaml' }));
+  const a = Object.assign(document.createElement('a'), {
+    href: url,
+    download: 'document.yaml'
+  });
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // FIX: revoke URL to free memory
+  setTimeout(() => URL.revokeObjectURL(url), 100);
+  showToast('Downloaded document.yaml');
+}
+
+function copyYAML() {
+  const t = document.getElementById('editor').value;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t)
+      .then(() => showToast('Copied to clipboard!'))
+      .catch(() => fbCopy(t));
+  } else { fbCopy(t); }
+}
+
+function fbCopy(t) {
+  // Fallback: create temp textarea with VISIBLE text, select, copy
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast('Copied!'); }
+  catch { showToast('Copy failed — use Ctrl+A then Ctrl+C'); }
+  document.body.removeChild(ta);
+}
+
+function clearEditor() {
+  const ed = document.getElementById('editor');
+  if (!ed.value.trim()) return;
+  if (!confirm('Clear all content?')) return;
+  ed.value = ''; resetVal(); refreshAll();
+  localStorage.setItem('yaml-content', '');
+  showToast('Editor cleared');
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORMAT
+// ═══════════════════════════════════════════════════════
+function doFormat() {
+  const ed = document.getElementById('editor');
+  // FIX: clamp indent size to valid range to prevent negative/zero repeat counts
+  const sz = Math.min(8, Math.max(1, parseInt(document.getElementById('indSz').value) || 2));
+  const ind = ' '.repeat(sz);
+  const lines = ed.value.split('\n');
+
+  // Detect the smallest indent unit actually used in the file (could be 1,2,3,4…)
+  let unitSize = 0;
+  for (const l of lines) {
+    if (!l.trim()) continue;
+    const spaces = l.length - l.trimStart().length;
+    if (spaces > 0) { unitSize = unitSize === 0 ? spaces : Math.min(unitSize, spaces); }
+  }
+  if (unitSize < 1) unitSize = sz; // fallback to target size
+
+  ed.value = lines.map(l => {
+    if (!l.trim()) return '';
+    const s = l.trimStart();
+    const c = l.length - s.length;
+    const lv = Math.round(c / unitSize);
+    return ind.repeat(lv) + s;
+  }).join('\n');
+  onInput(); showToast('Formatted');
+}
+
+function trimTrailing() {
+  const ed = document.getElementById('editor');
+  ed.value = ed.value.split('\n').map(l => l.trimEnd()).join('\n');
+  onInput(); showToast('Trailing whitespace removed');
+}
+
+function normLF() {
+  const ed = document.getElementById('editor');
+  ed.value = ed.value.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  onInput(); showToast('Line endings normalised (LF)');
+}
+
+function collapseBlank() {
+  const ed = document.getElementById('editor');
+  ed.value = ed.value.replace(/\n{3,}/g, '\n\n');
+  onInput(); showToast('Extra blank lines collapsed');
+}
+
+// ═══════════════════════════════════════════════════════
+//  STATS
+// ═══════════════════════════════════════════════════════
+function updateStats() {
+  const t = document.getElementById('editor').value;
+  document.getElementById('stL').textContent = t === '' ? 0 : t.split('\n').length;
+  document.getElementById('stC').textContent = t.length;
+  document.getElementById('stW').textContent = t.trim() ? t.trim().split(/\s+/).length : 0;
+  document.getElementById('stB').textContent = new Blob([t]).size;
+  if (lastMod) document.getElementById('modifT').textContent = 'Modified: ' + lastMod.toLocaleTimeString();
+}
+
+function updateSB() {
+  const t = document.getElementById('editor').value;
+  document.getElementById('sbLns').textContent = t === '' ? 0 : t.split('\n').length;
+  document.getElementById('sbChs').textContent = t.length;
+  updateCursor();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════════════════
+function toggleSearch() {
+  const bar = document.getElementById('sbar');
+  if (bar.classList.contains('open')) { closeSearch(); }
+  else { bar.classList.add('open'); document.getElementById('sinp').focus(); }
+}
+
+function closeSearch() {
+  document.getElementById('sbar').classList.remove('open');
+  document.getElementById('sinp').value = '';
+  srchMatches = []; srchIdx = -1;
+  document.getElementById('scnt').textContent = '';
+}
+
+function doSearch() {
+  const q = document.getElementById('sinp').value;
+  if (!q) { srchMatches = []; srchIdx = -1; document.getElementById('scnt').textContent = ''; return; }
+  const t = document.getElementById('editor').value;
+  // FIX: wrap regex construction in try/catch to handle invalid regex patterns gracefully
+  let re;
+  try {
+    re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), caseSens ? 'g' : 'gi');
+  } catch (err) {
+    document.getElementById('scnt').textContent = 'No results';
+    srchMatches = []; srchIdx = -1;
+    return;
+  }
+  srchMatches = [];
+  let m;
+  while ((m = re.exec(t)) !== null) srchMatches.push({ s: m.index, e: m.index + m[0].length });
+  const cnt = srchMatches.length;
+  if (srchIdx >= cnt) srchIdx = cnt > 0 ? 0 : -1;
+  if (srchIdx === -1 && cnt > 0) srchIdx = 0;
+  document.getElementById('scnt').textContent = cnt ? `${srchIdx + 1} / ${cnt}` : 'No results';
+  if (cnt) selMatch(srchIdx);
+}
+
+function selMatch(i) {
+  const ed = document.getElementById('editor');
+  const m = srchMatches[i]; if (!m) return;
+  ed.focus(); ed.setSelectionRange(m.s, m.e);
+  const lh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh')) || 22;
+  ed.scrollTop = Math.max(0, ed.value.slice(0, m.s).split('\n').length - 4) * lh;
+  // FIX: sync line numbers and highlight layer after search navigation scroll
+  syncScroll();
+  document.getElementById('scnt').textContent = `${i + 1} / ${srchMatches.length}`;
+}
+
+function nextMatch() { if (!srchMatches.length) return; srchIdx = (srchIdx + 1) % srchMatches.length; selMatch(srchIdx); }
+function prevMatch() { if (!srchMatches.length) return; srchIdx = (srchIdx - 1 + srchMatches.length) % srchMatches.length; selMatch(srchIdx); }
+function toggleCase() { caseSens = !caseSens; document.getElementById('casebtn').classList.toggle('on', caseSens); doSearch(); }
+function searchKey(e) { if (e.key === 'Enter') { e.shiftKey ? prevMatch() : nextMatch(); } if (e.key === 'Escape') closeSearch(); }
+
+// ═══════════════════════════════════════════════════════
+//  PANEL TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(n, btn) {
+  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('on'));
+  btn.classList.add('on');
+  ['v', 's', 'f'].forEach(t => document.getElementById('tab-' + t).style.display = t === n ? '' : 'none');
+  activeTab = n;
+  if (n === 's') updateStats();
+}
+
+// ═══════════════════════════════════════════════════════
+//  RESIZE PANEL
+// ═══════════════════════════════════════════════════════
+(function () {
+  const rz = document.getElementById('rzHandle');
+  const panel = document.getElementById('panel');
+  let drag = false, sx = 0, sw = 0;
+  rz.addEventListener('mousedown', e => {
+    drag = true; sx = e.clientX; sw = panel.offsetWidth;
+    rz.classList.add('drag');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  });
+  document.addEventListener('mousemove', e => {
+    if (!drag) return;
+    const w = Math.min(520, Math.max(240, sw + sx - e.clientX));
+    panel.style.width = w + 'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (!drag) return;
+    drag = false; rz.classList.remove('drag');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+})();
+
+// ═══════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════════════════
+//  GLOBAL SHORTCUTS
+// ═══════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  // FIX: allow Ctrl+F from editor too — it's handled inside onKey but the global
+  // handler was skipping the editor entirely, so Ctrl+F in editor correctly
+  // already works via onKey. This handler covers focus being elsewhere (e.g. panel).
+  if (e.target.id === 'sinp') return;
+  if (e.target.id === 'editor') return; // handled by onKey
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); toggleSearch(); }
+});
+
+// ═══════════════════════════════════════════════════════
+//  START
+// ═══════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
