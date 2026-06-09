@@ -297,8 +297,8 @@ header{height:50px;background:var(--bg2);border-bottom:1px solid var(--br);displ
   </div>
   <button class="casebtn" id="casebtn" onclick="toggleCase()" title="Case sensitive">Aa</button>
   <span id="scnt"></span>
-  <button class="btn" onclick="prevMatch()" title="Previous (Shift+Enter)">&#8593;</button>
-  <button class="btn" onclick="nextMatch()" title="Next (Enter)">&#8595;</button>
+  <button class="btn" onclick="prevMatch(true)" title="Previous (Shift+Enter)">&#8593;</button>
+  <button class="btn" onclick="nextMatch(true)" title="Next (Enter)">&#8595;</button>
   <button class="scls" onclick="closeSearch()">
     <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/></svg>
   </button>
@@ -1245,10 +1245,20 @@ function doSearch() {
   if (cnt) selMatch(srchIdx);
 }
 
-function selMatch(i) {
+function selMatch(i, focusEditor) {
   const ed = document.getElementById('editor');
   const m = srchMatches[i]; if (!m) return;
-  ed.focus(); ed.setSelectionRange(m.s, m.e);
+  // Only steal focus from the search input when the user explicitly navigates
+  // (next/prev buttons or Enter key). During live typing we just scroll + select
+  // without moving focus, so the user can keep typing in the search box.
+  if (focusEditor) { ed.focus(); ed.setSelectionRange(m.s, m.e); }
+  else {
+    // Select without taking focus — use a temporary focus trick only if editor
+    // already has focus, otherwise just update scroll position visually.
+    const active = document.activeElement;
+    ed.focus(); ed.setSelectionRange(m.s, m.e);
+    if (active && active !== ed) { active.focus(); }
+  }
   const lh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lh')) || 22;
   ed.scrollTop = Math.max(0, ed.value.slice(0, m.s).split('\n').length - 4) * lh;
   // FIX: sync line numbers and highlight layer after search navigation scroll
@@ -1256,10 +1266,10 @@ function selMatch(i) {
   document.getElementById('scnt').textContent = `${i + 1} / ${srchMatches.length}`;
 }
 
-function nextMatch() { if (!srchMatches.length) return; srchIdx = (srchIdx + 1) % srchMatches.length; selMatch(srchIdx); }
-function prevMatch() { if (!srchMatches.length) return; srchIdx = (srchIdx - 1 + srchMatches.length) % srchMatches.length; selMatch(srchIdx); }
+function nextMatch(focusEditor) { if (!srchMatches.length) return; srchIdx = (srchIdx + 1) % srchMatches.length; selMatch(srchIdx, focusEditor); }
+function prevMatch(focusEditor) { if (!srchMatches.length) return; srchIdx = (srchIdx - 1 + srchMatches.length) % srchMatches.length; selMatch(srchIdx, focusEditor); }
 function toggleCase() { caseSens = !caseSens; document.getElementById('casebtn').classList.toggle('on', caseSens); doSearch(); }
-function searchKey(e) { if (e.key === 'Enter') { e.shiftKey ? prevMatch() : nextMatch(); } if (e.key === 'Escape') closeSearch(); }
+function searchKey(e) { if (e.key === 'Enter') { e.preventDefault(); e.shiftKey ? prevMatch(false) : nextMatch(false); } if (e.key === 'Escape') closeSearch(); }
 
 // ═══════════════════════════════════════════════════════
 //  PANEL TABS
